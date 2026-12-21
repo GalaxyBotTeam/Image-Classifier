@@ -2,6 +2,7 @@ import cors from "cors";
 import {Utils, logLevel, logModule} from "./Utils/Utils";
 import config from "../config.json";
 import {ImageClassificationHandler} from "./Handler/ImageClassificationHandler";
+import {ClassifyImageSchema} from "./Schemas/ClassifyImageSchema";
 import {json} from "express";
 import express, {NextFunction, Request, Response, Express} from "express";
 
@@ -42,10 +43,12 @@ export class WebServer {
         //
         // ID's in metaData are Discord snowflakes for de Logging Channel
         app.post("/api/v1/classifyImage", checkHost, (req: Request, res: Response) => {
-            // Check if all required parameters are given
-            if (req.body.key && req.body.metaData.userID && req.body.metaData.guildID && req.body.deleteByClassification != null){
+            // Validate the request body
+            const parsed = ClassifyImageSchema.safeParse(req.body);
+            if (parsed.success) {
+                const {key, metaData, deleteByClassification} = parsed.data;
                 // Call the ImageClassificationHandler
-                imageClassificationHandler.classifyImage(req.body.key, req.body.metaData, req.body.deleteByClassification).then((results) => {
+                imageClassificationHandler.classifyImage(key, metaData, deleteByClassification).then((results) => {
                     res.status(200)
                     res.write(JSON.stringify(results))
                     res.end()
@@ -67,7 +70,11 @@ export class WebServer {
                     status: 400,
                     message: "Bad Request",
                     data: {
-                        error: "Missing Parameters"
+                        error: "Invalid Parameters",
+                        issues: parsed.error.issues.map((issue) => ({
+                            path: issue.path.join("."),
+                            message: issue.message
+                        }))
                     }
                 }))
                 res.end()

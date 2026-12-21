@@ -15,7 +15,7 @@ const rawLogModules = {
     WEBSERVER: chalk.bold.magenta("WebServer"),
     GALAXYBOT: chalk.bold.blue("GalaxyBot"),
     OPENAI: chalk.bold.cyan("OpenAI"),
-    MinIO: chalk.bold.red("MinIO"),
+    OBJECT_STORAGE: chalk.bold.red("ObjectStorage"),
     WEBHOOK: chalk.bold.yellow("Webhook"),
 }
 

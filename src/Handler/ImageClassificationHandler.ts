@@ -1,4 +1,4 @@
-import {MinIO} from "../Utils/MinIO";
+import {ObjectStorage} from "../Utils/ObjectStorage";
 import config from "../../config.json";
 import openAI from "openai";
 import {Client} from "minio";
@@ -46,7 +46,7 @@ export class ImageClassificationHandler {
 
 
     constructor() {
-        this.s3 = MinIO.getS3();
+        this.s3 = ObjectStorage.getS3();
         this.bucket = config.s3.bucket;
         this.openAI = new openAI({
             apiKey: config.openAI.key
@@ -63,7 +63,7 @@ export class ImageClassificationHandler {
      */
     async classifyImage(key: string, metaData: metaData, deleteImage = false): Promise<WebServerResponse> {
         return new Promise(async (resolve, reject) => {
-            Utils.log(logLevel.INFO, logModule.MinIO, `Downloading Image: ${key}`);
+            Utils.log(logLevel.INFO, logModule.OBJECT_STORAGE, `Downloading Image: ${key}`);
             this.s3.getObject(this.bucket, key).then(async (data) => {
                 const buffer = await this.streamToBuffer(data);
 
@@ -91,7 +91,7 @@ export class ImageClassificationHandler {
                             if (deleteImage) {
                                 // Delete the image from the S3 Bucket
                                 this.s3.removeObject(this.bucket, key).then(() => {
-                                    Utils.log(logLevel.INFO, logModule.MinIO, `Deleted Image by classification: ${key}`);
+                                    Utils.log(logLevel.INFO, logModule.OBJECT_STORAGE, `Deleted Image by classification: ${key}`);
                                 });
                             }
 
