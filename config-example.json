@@ -1,7 +1,8 @@
 {
   "debug": true,
   "webServer": {
-    "port": 10082
+    "port": 10082,
+    "docs": false
   },
   "s3": {
     "endPoint": "s3.example.com",

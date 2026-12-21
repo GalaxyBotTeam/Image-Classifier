@@ -79,6 +79,14 @@ Development mode (with auto-reloading):
 bun run dev
 ```
 
+### API documentation
+Set `"docs": true` in the `webServer` section of `config.json` to serve the API documentation:
+
+- `/docs`: interactive API reference ([Scalar](https://scalar.com), loaded from the jsDelivr CDN)
+- `/openapi.json`: OpenAPI 3.1 document, generated from the zod schemas
+
+The docs are disabled by default and are not restricted by the host check.
+
 ### Classifying an image
 The application provides a Webserver that listens for POST requests on the `/api/v1/classifyImage` endpoint. To classify an image, send a POST request to the `/api/v1/classifyImage` endpoint with the following payload:
 

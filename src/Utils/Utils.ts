@@ -17,6 +17,7 @@ const rawLogModules = {
     OPENAI: chalk.bold.cyan("OpenAI"),
     OBJECT_STORAGE: chalk.bold.red("ObjectStorage"),
     WEBHOOK: chalk.bold.yellow("Webhook"),
+    STATUS: chalk.bold.green("Status"),
 }
 
 // Calculate the maximum length of the longest module name (without ANSI color codes)
@@ -35,43 +36,33 @@ export const logModule: Record<keyof typeof rawLogModules, string> = Object.from
 
 
 
+const ANSI_PATTERN = /[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]/g;
+const TWO_WEEKS_MS = 14 * 24 * 60 * 60 * 1000;
+
+const logFilePath = (date: Date) => `logs/logfile-${date.toISOString().split("T")[0]}.log`;
+
 export class Utils {
-    static #client = null;
-
-
     /**
-     *
+     * Log to the console and to the daily log file in logs/
      * @param logLevel {logLevel} The Loglevel with the messages should be logged
      * @param logModule {logModule} The LogModule is the Type or the Module where the Log are from
      * @param messages {String} Messages can be an Array of messages like console.log (e.g. "message1", "message2", "message3", ...)
-     * @returns {void}
      */
     static log(logLevel: string, logModule: string, ...messages: string[]): void {
-        let message: string | null = null;
-        messages.forEach((msg) => {
-            if (message == null) {
-                message = msg;
-            } else {
-                message += " " + msg;
-            }
+        const message = messages.join(" ");
+        const timestamp = Utils.getTimestamp();
+
+        const plainLine = timestamp + logLevel.replaceAll(ANSI_PATTERN, "") + logModule.replaceAll(ANSI_PATTERN, "") + ": " + message + "\n";
+        fs.appendFile(logFilePath(new Date()), plainLine, (err) => {
+            if (err) console.error(err);
         });
+        console.log(timestamp + logLevel + logModule + ":", message);
 
-
-        let date = new Date().toISOString().toString().split("T")[0];
-        let logFile = fs.createWriteStream('logs/logfile-' + date + '.log', {flags: 'a'});
-        let logLevel2 = logLevel.toString().replaceAll(/[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]/g, "")
-        let logModule2 = logModule.toString().replaceAll(/[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]/g, "")
-
-        if (!logModule2.includes("REDIS")) {
-            logFile.write(Utils.getTimestamp() + logLevel2 + logModule2 + ": " + message + '\n');
-        }
-        console.log(this.getTimestamp() + logLevel + logModule + ":", message)
-
-
-        let dateBefore2Weeks = new Date(new Date().getTime() - 1209600000).toISOString().toString().split("T")[0];
-        if (fs.existsSync('logs/logfile-' + dateBefore2Weeks + '.log')) {
-            fs.unlink('logs/logfile-' + dateBefore2Weeks + '.log', (err: any) => {
-                console.log(err)
+        // Remove the log file from two weeks ago
+        const oldLogFile = logFilePath(new Date(Date.now() - TWO_WEEKS_MS));
+        if (fs.existsSync(oldLogFile)) {
+            fs.unlink(oldLogFile, (err) => {
+                if (err) console.error(err);
             });
         }
     }
@@ -90,15 +81,8 @@ export class Utils {
         })?.replace(".", '-')?.replace(".", '-')?.replace(",", "");
     }
 
-    static sendDiscordWebhook(webhook: any, data: any) {
-        let options = {
-            method: 'POST',
-            url: webhook,
-            data: data
-        };
-
-        axios.request(options).then(function () {
-        }).catch(function (error: any) {
+    static sendDiscordWebhook(webhook: string, data: object) {
+        axios.post(webhook, data).catch((error) => {
             Utils.log(logLevel.ERROR, logModule.WEBHOOK, "Error sending Discord Webhook: " + error);
         });
     }

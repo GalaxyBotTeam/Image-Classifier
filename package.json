@@ -20,6 +20,7 @@
   },
   "homepage": "https://galaxybot.app",
   "dependencies": {
+    "@scalar/express-api-reference": "^0.10.51",
     "axios": "^1.22.0",
     "chalk": "^6.0.1",
     "cors": "^2.8.6",
