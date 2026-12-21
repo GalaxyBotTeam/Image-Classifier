@@ -43,7 +43,7 @@ This project consists of two main components:
 The application needs a configuration file to run. Create a `config.json` file in the root directory of the project with the following content:
 The content for the `config.json` is defined in the `config-example.json` file.
 
-We use MinIO as an S3-compatible object storage server. You can use any S3-compatible object storage server by changing the `s3` configuration in the `config.json` file.
+Images are read from any S3-compatible object storage (e.g. AWS S3, MinIO, Cloudflare R2). Configure it in the `s3` section of `config.json`; `region` is optional and defaults to `eu-central-1`.
 
 ### Building and Running the application
 
@@ -79,6 +79,14 @@ Development mode (with auto-reloading):
 bun run dev
 ```
 
+### API documentation
+Set `"docs": true` in the `webServer` section of `config.json` to serve the API documentation:
+
+- `/docs`: interactive API reference ([Scalar](https://scalar.com), loaded from the jsDelivr CDN)
+- `/openapi.json`: OpenAPI 3.1 document, generated from the zod schemas
+
+The docs are disabled by default and are not restricted by the host check.
+
 ### Classifying an image
 The application provides a Webserver that listens for POST requests on the `/api/v1/classifyImage` endpoint. To classify an image, send a POST request to the `/api/v1/classifyImage` endpoint with the following payload:
 
@@ -86,10 +94,22 @@ The application provides a Webserver that listens for POST requests on the `/api
 ```json
 {
   "key": "your-s3-key", //The key of the image in the S3 bucket. The bucket is defined in the config file
-  "deleteOnClassification": false //Boolean, should the image automaticly deleted if nsfw has been detected?
-  "metadata": {
-    "userID": "userID", //Guild ID for Discord Log
-    "guildID": "guildID" //User ID for Discord Log
+  "deleteByClassification": false, //Boolean, should the image be deleted automatically if NSFW has been detected?
+  "metaData": {
+    "userID": "123456789012345678", //User ID (Discord snowflake) for the Discord log
+    "guildID": "876543210987654321" //Guild ID (Discord snowflake) for the Discord log
+  }
+}
+```
+
+The body is validated with [zod](https://zod.dev). An invalid body returns `400 Bad Request` with the failing fields in `data.issues`:
+```json
+{
+  "status": 400,
+  "message": "Bad Request",
+  "data": {
+    "error": "Invalid Parameters",
+    "issues": [{"path": "deleteByClassification", "message": "Invalid input: expected boolean, received string"}]
   }
 }
 ```
